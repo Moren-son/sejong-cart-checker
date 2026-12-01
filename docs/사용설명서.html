@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장바구니 대조 사용설명서</title>
+<style>
+  :root { --ink:#1d2140; --mu:#5d6280; --ln:#e3e5f0; --bg:#f6f7fb; --pri:#3a3f9e; --ok:#1f7a4d; --warn:#a46b00; --bad:#b3261e; --tip:#eef6f1; --caution:#fff6e5; --danger:#fdecea; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif; font-size:16px; line-height:1.7; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { background: linear-gradient(120deg,#1e2560,#3a3f9e); color:#fff; padding: 36px 20px; }
+  header .in { max-width: 900px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size: 30px; }
+  header p { margin:0; opacity:.85; }
+  h2 { margin: 48px 0 12px; font-size: 23px; padding-bottom:8px; border-bottom: 2px solid var(--ln); scroll-margin-top: 12px; }
+  h3 { margin: 28px 0 8px; font-size: 18px; }
+  nav.toc { background:#fff; border:1px solid var(--ln); border-radius:12px; padding: 16px 22px; margin-top: 8px; }
+  nav.toc ol { margin: 6px 0 0; padding-left: 22px; columns: 2; column-gap: 32px; }
+  nav.toc a { color: var(--pri); text-decoration:none; }
+  nav.toc a:hover { text-decoration: underline; }
+  .card { background:#fff; border:1px solid var(--ln); border-radius:12px; padding: 18px 22px; margin: 14px 0; }
+  ol.steps { counter-reset: s; list-style:none; padding:0; margin: 12px 0; }
+  ol.steps > li { counter-increment: s; position:relative; padding: 4px 0 14px 46px; }
+  ol.steps > li::before { content: counter(s); position:absolute; left:0; top:2px; width:32px; height:32px; border-radius:50%; background:var(--pri); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .box { border-radius:10px; padding: 12px 16px; margin: 12px 0; border-left: 5px solid; }
+  .tip { background:var(--tip); border-color: var(--ok); }
+  .caution { background:var(--caution); border-color: var(--warn); }
+  .danger { background:var(--danger); border-color: var(--bad); }
+  .box b:first-child { display:block; margin-bottom: 2px; }
+  kbd, .btn { display:inline-block; padding: 0 8px; border:1px solid #c9cce0; border-bottom-width:2px; border-radius:6px; background:#fff; font-family:inherit; font-size: 14px; font-weight:600; white-space:nowrap; }
+  figure { margin: 14px 0; }
+  figure img { width:100%; height:auto; border:1px solid var(--ln); border-radius:10px; box-shadow: 0 6px 18px rgba(30,37,96,.08); background:#fff; }
+  figcaption { color: var(--mu); font-size: 14px; margin-top: 6px; }
+  table { width:100%; border-collapse: collapse; background:#fff; border:1px solid var(--ln); border-radius:10px; overflow:hidden; margin: 12px 0; }
+  th, td { text-align:left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--ln); font-size: 15px; }
+  th { background:#f0f1f8; font-weight:700; }
+  tr:last-child td { border-bottom: none; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align: -1px; }
+  .g { background: var(--ok); } .y { background: #c58b00; } .r { background: var(--bad); }
+  code { background:#eef0f7; padding: 1px 6px; border-radius:5px; font-family: Consolas, monospace; font-size: 14px; word-break: break-all; }
+  .muted { color: var(--mu); }
+  footer { margin-top: 56px; color: var(--mu); font-size: 14px; border-top: 1px solid var(--ln); padding-top: 14px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } header h1 { font-size: 24px; } }
+  @media print { body { background:#fff; font-size: 13px; } header { background:#1e2560 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } h2 { break-after: avoid; } figure, .box, table { break-inside: avoid; } nav.toc { display:none; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>장바구니 대조 사용설명서</h1>
+  <p>물품내역 엑셀과 지마켓 장바구니를 맞춰 보고, 살 품목을 체크한 뒤 결제용 엑셀을 만들어 주는 프로그램 · v3.3</p>
+</div></header>
+<main>
+
+<nav class="toc"><b>차례</b>
+<ol>
+  <li><a href="#need">준비물</a></li>
+  <li><a href="#install">설치하기 (처음 한 번)</a></li>
+  <li><a href="#login">지마켓 로그인 (처음 한 번)</a></li>
+  <li><a href="#use">매번 쓰는 순서</a></li>
+  <li><a href="#read">결과 화면 보는 법</a></li>
+  <li><a href="#excel">결과 엑셀</a></li>
+  <li><a href="#multi">예산이 여러 개일 때</a></li>
+  <li><a href="#smart">매칭 기억 · 동의어 · 품명/금액 고치기</a></li>
+  <li><a href="#report">문제가 생겼을 때 (문제 신고)</a></li>
+  <li><a href="#faq">자주 묻는 질문</a></li>
+  <li><a href="#security">보안과 개인정보</a></li>
+  <li><a href="#remove">지우기</a></li>
+</ol></nav>
+
+<div class="box tip"><b>한 줄 요약</b>
+지마켓 장바구니에 물건을 담아 둔 뒤 → 프로그램에서 <span class="btn">① 브라우저</span> <span class="btn">② 엑셀</span> <span class="btn">③ 대조</span>를 차례로 누르면, 살 품목이 장바구니에서 자동으로 체크되고 <span class="btn">결제 엑셀 저장</span>으로 결과 엑셀을 받을 수 있어요. <b>결제는 직접</b> 하세요.</div>
+
+<h2 id="need">1. 준비물</h2>
+<table>
+  <tr><th style="width:30%">항목</th><th>내용</th></tr>
+  <tr><td>컴퓨터</td><td>윈도우 10 또는 11 · 메모리 4GB 이상</td></tr>
+  <tr><td>브라우저</td><td>크롬, 엣지, 웨일 중 하나가 설치돼 있으면 돼요 (엣지는 윈도우에 기본으로 있음)</td></tr>
+  <tr><td>지마켓 계정</td><td>물건을 장바구니에 담아 둘 계정</td></tr>
+  <tr><td>물품내역 엑셀</td><td><code>.xls</code> 또는 <code>.xlsx</code> · 첫 줄 근처에 <b>품명</b> 머리글이 있어야 해요 (규격·수량·단가·금액 칸은 자동으로 찾아요)</td></tr>
+  <tr><td>프로그램 파일</td><td><code>장바구니대조_v3.3.zip</code> (약 480MB)</td></tr>
+</table>
+
+<h2 id="install">2. 설치하기 (처음 한 번, 3분)</h2>
+<ol class="steps">
+  <li><b>zip 파일 압축 풀기</b><br>
+    받은 <code>장바구니대조_v3.3.zip</code>을 <b>오른쪽 클릭 → [모두 압축 풀기…] → [압축 풀기]</b>.<br>
+    <span class="muted">풀 위치는 <code>문서</code> 폴더나 <code>C:\장바구니대조</code>처럼 오래 둘 곳이 좋아요. (다운로드 폴더는 정리하다 지우기 쉬워요)</span>
+    <div class="box danger"><b>zip 안에서 바로 실행하지 마세요</b>압축을 풀지 않고 zip 속의 CartChecker.exe를 더블클릭하면 실행되지 않거나 오류가 나요. 꼭 먼저 압축을 풀어 주세요.</div>
+  </li>
+  <li><b>풀린 폴더에서 <code>CartChecker.exe</code> 더블클릭</b><br>
+    폴더 안에는 <code>CartChecker.exe</code>, <code>_internal</code> 폴더, 이 설명서가 있어요. <code>_internal</code> 폴더는 지우거나 옮기지 마세요.</li>
+  <li><b>파란 경고 창이 뜨면</b> (Windows의 PC 보호)<br>
+    <span class="btn">추가 정보</span>를 누른 뒤 <span class="btn">실행</span>을 누르세요. 학교에서 직접 만든 프로그램이라 서명이 없어서 처음 한 번 뜨는 창이에요.
+    <div class="box caution"><b>백신이 막을 때</b>V3 등 백신이 파일을 지우거나 막으면 정보 담당 선생님께 <code>CartChecker.exe</code>(또는 압축을 푼 폴더 전체)를 예외로 등록해 달라고 요청하세요.</div></li>
+  <li><b>"바탕화면에 바로가기를 만들까요?" → <span class="btn">예</span></b><br>
+    다음부터는 바탕화면의 <b>장바구니 대조</b> 아이콘으로 실행하면 돼요.</li>
+</ol>
+<div class="box tip"><b>설치 끝!</b>따로 설치 프로그램은 없어요. 압축을 푼 폴더가 곧 프로그램이에요. 프로그램을 옮기고 싶으면 폴더째 옮기고 바로가기를 다시 만들면 돼요.</div>
+
+<h2 id="login">3. 지마켓 로그인 (PC마다 처음 한 번)</h2>
+<ol class="steps">
+  <li>프로그램 위쪽의 <span class="btn">① 브라우저</span>를 누르면 <b>대조 전용 브라우저 창</b>이 새로 열려요.<br>
+    <span class="muted">평소 쓰는 크롬과는 따로인 창이에요. 평소 브라우저의 로그인·비밀번호는 건드리지 않아요.</span></li>
+  <li>열린 창에서 지마켓에 로그인하세요.</li>
+  <li>한 번 <span class="btn">③ 대조</span>를 하면 로그인이 저장돼요. <b>다음부터는 브라우저를 닫았다 다시 열어도 로그인돼 있어요.</b> (30일이 지나면 다시 로그인)</li>
+</ol>
+<div class="box tip"><b>왜 저장하나요?</b>지마켓은 PC에서 '로그인 상태 유지'가 없어서 브라우저를 닫으면 로그인이 풀려요. 그래서 프로그램이 대조 전용 브라우저의 지마켓 로그인만 <b>이 윈도우 계정에서만 풀 수 있게 암호화</b>해 두었다가, 다음에 전용 브라우저를 열 때 다시 넣어 줘요. 지마켓 쪽에서 로그인이 만료되면 한 번 더 로그인하면 돼요.</div>
+<div class="box caution"><b>여러 사람이 같이 쓰는 PC라면</b>오른쪽 위 <span class="btn">⋯</span> 메뉴에서 <b>로그인 상태 유지 (개인 PC)</b>를 꺼 주세요. 그러면 로그인을 저장하지 않고, 브라우저를 닫을 때 로그인 정보가 지워져요. 바로 지우려면 ⋯ → <b>로그인 정보 지우기</b>.<br>
+대조 전용 브라우저에는 <b>간편결제를 등록하지 말고</b> 결제 비밀번호를 쓰세요.</div>
+
+<h2 id="use">4. 매번 쓰는 순서</h2>
+<ol class="steps">
+  <li><b>지마켓 장바구니에 살 물건을 담아 두세요.</b> (대조 전용 브라우저든 다른 곳이든 같은 계정이면 돼요)</li>
+  <li><span class="btn">① 브라우저</span> → 대조 전용 창이 열려요 (이미 열려 있으면 건너뛰어도 돼요).</li>
+  <li><span class="btn">② 엑셀</span> → 물품내역 엑셀 파일을 고르세요. 파일을 프로그램 창에 <b>끌어다 놓아도</b> 돼요.
+    <figure><img src="img/1_start.png" alt="시작 화면: 엑셀을 끌어다 놓는 곳과 브라우저 열기, 엑셀 선택 버튼"><figcaption>시작 화면 — 엑셀을 가운데에 끌어다 놓거나 [엑셀 선택]</figcaption></figure></li>
+  <li><span class="btn">③ 대조</span> → 장바구니를 읽어 엑셀과 맞춰 보고, <b>살 품목을 장바구니에서 자동으로 체크</b>해요. 체크하는 동안 대조 전용 브라우저 창은 누르거나 닫지 마세요. (다른 프로그램은 써도 돼요)</li>
+  <li><b>결과를 확인</b>하세요. 모든 줄이 한 목록으로 보이고, <b>확인할 줄(빨강·노랑)이 위쪽</b>에 모여 있어요. → <a href="#read">5. 결과 화면 보는 법</a></li>
+  <li>표에서 체크를 바꾸거나 상품을 바꿨다면 아래의 <span class="btn">N줄 다시 체크</span>를 누르세요.</li>
+  <li>확인이 끝나면 <span class="btn">결제 엑셀 저장</span>을 누르세요. <b>누를 때만</b> 결과 엑셀이 만들어져요(체크가 끝났다고 저장을 묻지 않아요). → <a href="#excel">6. 결과 엑셀</a></li>
+  <li>대조 전용 브라우저에서 <b>직접 결제</b>하세요. 프로그램은 결제하지 않아요.</li>
+</ol>
+
+<h2 id="read">5. 결과 화면 보는 법</h2>
+<figure><img src="img/3_result.png" alt="대조 결과 화면: 확인할 줄이 위쪽에 있는 한 목록, 아래에 이 상품이 맞아요 버튼"><figcaption>대조 결과 — 한 목록에 확인할 줄이 위쪽. '확인 필요' 줄(설거지 장갑)을 누르면 제안된 장바구니 상품과 [이 상품이 맞아요] 버튼이 아래에 나와요</figcaption></figure>
+<table>
+  <tr><th style="width:28%">색 / 판정</th><th>뜻</th><th style="width:30%">할 일</th></tr>
+  <tr><td><span class="dot g"></span><b>일치</b></td><td>품명·금액이 맞아요. 배송비를 포함해 맞거나, 엑셀 여러 줄을 합쳐서 맞는 경우도 일치예요.</td><td>그대로 두면 돼요</td></tr>
+  <tr><td><span class="dot y"></span><b>금액 다름 · 수량 다름</b></td><td>같은 상품이지만 금액이나 수량이 엑셀과 달라요. '차이'에 얼마나 다른지 보여요.</td><td>살지 판단해서 맨 왼쪽 체크로 정하세요</td></tr>
+  <tr><td><span class="dot y"></span><b>확인 필요</b></td><td>품명이 확실하지 않아요. 확실히 못 찾은 줄에는 장바구니에 남은 상품 중 <b>가장 비슷한 상품</b>을 제안해 두는데, 이 줄은 <b>체크하지 않아요</b>.</td><td>줄을 눌러 아래에 보이는 상품이 맞으면 <span class="btn">이 상품이 맞아요</span></td></tr>
+  <tr><td><span class="dot r"></span><b>없음 · 구매 불가</b></td><td>비슷한 상품도 없거나, 판매 종료 등으로 살 수 없어요.</td><td>장바구니에 담거나 다른 상품으로 바꾸기</td></tr>
+</table>
+<h3>가장 비슷한 상품 제안 — '확인 필요' 줄</h3>
+<ol class="steps">
+  <li>노란 <b>확인 필요</b> 줄을 한 번 누르세요. 화면 아래에 제안된 장바구니 상품이 보여요.</li>
+  <li>맞으면 오른쪽의 <span class="btn">이 상품이 맞아요</span> → 금액을 다시 따져 판정하고 체크 표시가 켜져요. 다음 대조부터는 기억해서 바로 매칭돼요.<br>
+      아니면 줄을 <b>두 번</b> 눌러 다른 상품을 고르세요.</li>
+  <li>바꾼 뒤에는 <span class="btn">N줄 다시 체크</span>를 눌러 장바구니에 반영하세요.</li>
+</ol>
+<h3>표에서 할 수 있는 것</h3>
+<ul>
+  <li><b>줄을 한 번 클릭</b> → 화면 아래에 매칭된 장바구니 상품 이름이 보여요.</li>
+  <li><b>줄을 두 번 클릭</b> → 매칭할 장바구니 상품을 직접 바꿀 수 있어요. (오른쪽 클릭 → 매칭 해제도 가능)</li>
+  <li><b>맨 왼쪽 체크</b> → 장바구니에서 살지 말지. 바꾼 뒤에는 <span class="btn">N줄 다시 체크</span>.</li>
+</ul>
+<h3>자동으로 알려 주는 것</h3>
+<ul>
+  <li><b>품의금액 초과</b>: 최종 결제금액이 엑셀 합계보다 많으면 소리와 함께 경고 창이 떠요. 어떤 품목이 얼마나 비싸졌는지, 배송비가 얼마나 늘었는지 보여 줘요.</li>
+  <li><b>최종 금액 불일치</b>: 체크가 끝난 뒤 지마켓이 계산한 금액(할인·배송비 포함)과 결과 엑셀이 다르면 해당 건을 알려 줘요.</li>
+  <li><b>원 단위</b>: 단가가 1~9원 단위로 끝나면 '규격 N개 · 수량 1'로 바꿔 적어요. 바꿀 수 없으면 '원 단위 확인' 창으로 알려 줘요.</li>
+</ul>
+
+<h2 id="excel">6. 결과 엑셀</h2>
+<p><span class="btn">결제 엑셀 저장</span>을 누르면 <code>물품내역_결제_원래이름.xls</code>가 만들어져요.</p>
+<table>
+  <tr><th style="width:28%">시트</th><th>내용</th></tr>
+  <tr><td>1번 시트 (물품내역 서식)</td><td>실제로 사는 줄만, 장바구니 수량·금액으로. 판매자별 배송비는 '배송비' 줄로 따로 들어가요. 업로드 서식 그대로이고 맨 아래 합계 줄은 없어요. 단위가 비어 있으면 '개'(배송비 줄은 '건')로 채워요.</td></tr>
+  <tr><td>2번 시트 (대조결과)</td><td>엑셀 모든 줄의 판정·차이(색 표시)와 결제 요약 (엑셀 합계 / 상품 합계 / 배송비 / 최종 결제금액 / 차이 / 지마켓 화면 총 결제금액).</td></tr>
+</table>
+
+<h2 id="multi">7. 예산이 여러 개일 때</h2>
+<ul>
+  <li>예산별 엑셀 파일을 <b>여러 개 한꺼번에</b> 고르거나 끌어다 놓으세요. 나중에 <span class="btn">⋯</span> → <b>예산 엑셀 추가</b>도 돼요.</li>
+  <li>모든 예산 품목을 한 번에 대조·체크하고 한 번에 결제하는 기준이에요.</li>
+  <li>같은 판매자 배송비는 한 번만, 그 판매자 금액이 가장 큰 예산 파일에 들어가요.</li>
+  <li>저장할 때 폴더를 고르면 예산마다 결과 파일이 하나씩 만들어져요.</li>
+</ul>
+
+<h2 id="smart">8. 매칭 기억 · 동의어 · 품명/금액 고치기</h2>
+<h3>매칭 기억 — 한 번 고치면 다음부터 알아서</h3>
+<p>표에서 상품을 직접 바꾸면 프로그램이 기억해요. 다음 대조 때 같은 품명은 그 상품으로 바로 매칭되고, 설명에 <b>"이전에 직접 고른 상품"</b>이라고 나와요. 아니라고 한 상품(바꾸기 전 상품, 매칭 해제한 상품)은 다음부터 후보에서 빠져요.</p>
+<p class="muted">기억은 '같은 물건인지'만 정해요. 금액·수량 판정은 매번 새로 해요. 지우려면 ⋯ → 매칭 기억 지우기.</p>
+<h3>같은 뜻 낱말(동의어) — 이름이 달라도 같은 물건 찾기</h3>
+<p>물티슈 ↔ 웨트티슈, 두루마리 휴지 ↔ 롤화장지처럼 이름이 다른 같은 물건을 사전으로 찾아요. 설명 칸에 <b>같은 뜻 낱말로 찾음(물티슈→웨트티슈)</b>처럼 근거가 나와요. AA ↔ AAA, 8면체 ↔ 12면체, '리필잉크'처럼 규격·부속품이 다르면 점수를 깎아요.</p>
+<p class="muted">사전에 없는 이름은 ⋯ 메뉴 → [동의어 사전 열기]에서 한 줄에 쉼표로 적어 주세요(예: 칠판지우개, 보드지우개). 프로그램을 다시 켜면 반영돼요.</p>
+<h3>품명·엑셀 금액 바로 고치기</h3>
+<p>못 찾은 줄은 표의 <b>품명</b>이나 <b>엑셀 금액</b> 칸을 두 번 누르면 바로 고칠 수 있어요(오른쪽 클릭 → 품명 고치기/엑셀 금액 고치기). 고친 줄만 다시 대조하고, 설명에 원래 값이 남으며, 저장하는 결과 엑셀에 고친 값이 들어가요. 엑셀 파일을 다시 열 필요가 없어요.</p>
+
+<h2 id="report">9. 문제가 생겼을 때 — 문제 신고</h2>
+<p>이번 배포는 여러 학교 PC에서 잘 돌아가는지 확인하는 단계예요. <b>오류가 나거나 결과가 이상하면 꼭 알려 주세요.</b> 버튼 하나로 보고 파일이 만들어져요.</p>
+<ol class="steps">
+  <li>프로그램 오른쪽 위의 <span class="btn">문제 신고</span>를 누르세요.<br>
+    <span class="muted">오류 창이 떴을 때는 그 창의 <span class="btn">오류 보고 보내기…</span>를 눌러도 돼요.</span></li>
+  <li>바탕화면에 <code>장바구니대조_오류보고_날짜.zip</code> 파일이 만들어져요.</li>
+  <li><span class="btn">Gmail로 보내기</span> 또는 <span class="btn">메일 프로그램으로</span>를 누르면 받는 사람과 제목이 채워진 메일 쓰기 창이 열리고, 보고 파일이 선택된 폴더 창도 함께 열려요.</li>
+  <li><b>zip 파일을 메일에 끌어다 첨부</b>하고, 어떤 단계에서 무엇을 하다가 문제가 생겼는지 한두 줄 적어서 보내 주세요.<br>
+    <span class="muted">받는 사람: <code>eduyeoseon@gmail.com</code> (주소는 자동으로 복사돼 있어서 붙여넣기만 하면 돼요)</span></li>
+</ol>
+<div class="box tip"><b>보고 파일에 들어가는 것</b>프로그램 버전, 윈도우·메모리 정보, 찾은 브라우저, 최근 작업 순서, 오류 기록, 대조 결과 표(품명·금액·판정).<br>
+<b>들어가지 않는 것</b>: 지마켓 로그인 정보·쿠키·비밀번호, 주소·연락처. 윈도우 사용자 이름은 *** 로 가려져요.</div>
+<div class="box caution"><b>프로그램이 아예 켜지지 않을 때</b>시작하다 실패하면 알림 창이 뜨고, 보고 파일이 바탕화면에 자동으로 만들어져요. 그 파일을 위 주소로 보내 주세요.<br>
+알림 창도 안 뜨면: 압축을 제대로 풀었는지(2. 설치하기), 백신이 막지 않았는지 확인해 주세요.</div>
+
+<h2 id="faq">10. 자주 묻는 질문</h2>
+<table>
+  <tr><th style="width:36%">이럴 때</th><th>이렇게 하세요</th></tr>
+  <tr><td>"로그인이 필요해요"</td><td>대조 전용 브라우저 창에서 지마켓에 로그인한 뒤 <span class="btn">③ 대조</span>를 다시 누르세요. 저장된 로그인이 지마켓 쪽에서 만료되면 이렇게 한 번 다시 로그인하면 돼요.</td></tr>
+  <tr><td>평소 크롬에 로그인돼 있는데 왜 또 로그인하나요?</td><td>크롬은 보안 때문에 평소 브라우저를 다른 프로그램이 조종하지 못하게 막아요(크롬 136 버전부터). 그래서 대조 전용 브라우저에 한 번 로그인해야 하고, 그 뒤로는 프로그램이 로그인을 기억해요.</td></tr>
+  <tr><td>"크롬·엣지·웨일을 찾지 못했어요"</td><td>엣지나 크롬을 설치하세요. 여러 개 있으면 ⋯ → 사용할 브라우저에서 고를 수 있어요.</td></tr>
+  <tr><td>엑셀을 못 읽어요</td><td>첫 줄 근처에 <b>품명</b> 머리글이 있는지, 파일이 다른 프로그램(엑셀)에서 열려 있지 않은지 확인하세요. 그래도 안 되면 문제 신고.</td></tr>
+  <tr><td>장바구니에 있는데 '확인 필요'나 '없음'으로 나와요</td><td>'확인 필요'면 줄을 눌러 제안된 상품이 맞는지 보고 <span class="btn">이 상품이 맞아요</span>. 다른 상품이면(또는 '없음'이면) 줄을 두 번 클릭해 직접 고르세요. 다음부터는 기억해요.</td></tr>
+  <tr><td>체크가 일부 안 됐어요</td><td>체크하지 못한 품목과 이유를 알려 줘요. 장바구니 화면이 바뀌었을 수 있으니 <span class="btn">다시 대조</span> 후에도 같으면 문제 신고.</td></tr>
+  <tr><td>대조 전용 브라우저를 닫았어요</td><td><span class="btn">① 브라우저</span>를 다시 누르면 돼요. 로그인은 유지돼 있어요.</td></tr>
+  <tr><td>예전 '실행.bat'으로 연 크롬이 떠 있어요</td><td>그 창을 그대로 써요(장바구니 탭만 추가). 그 크롬은 프로그램을 닫아도 닫지 않아요.</td></tr>
+  <tr><td>바로가기가 없어요</td><td><code>CartChecker.exe</code> 오른쪽 클릭 → 보내기 → 바탕 화면에 바로 가기 만들기.</td></tr>
+</table>
+
+<h2 id="security">11. 보안과 개인정보</h2>
+<ul>
+  <li>평소 쓰는 크롬·엣지의 쿠키나 비밀번호에는 접근하지 않아요. 대조 전용 브라우저를 따로 띄우고, 로그인 정보는 그 전용 프로필(<code>%LOCALAPPDATA%\CartChecker\profiles</code>)과 암호화된 <code>login.dat</code>에만 남아요. 둘 다 이 PC·이 윈도우 계정 전용이고, 파일을 다른 PC나 계정으로 복사해도 쓸 수 없어요.</li>
+  <li>저장하는 로그인은 지마켓(·11번가) 것뿐이에요. 비밀번호는 저장하지 않아요.</li>
+  <li>프로그램이 접속하는 곳은 지마켓과 업데이트 확인(GitHub)뿐이에요. 평소 브라우저 연결 확장은 지마켓 화면을 읽고 체크만 하고, 이 PC 안의 프로그램하고만 통신해요.</li>
+  <li>브라우저 제어 통로는 이 PC 안(127.0.0.1)에서만 열리고, 실행할 때마다 번호가 바뀌며, 브라우저를 닫으면 함께 닫혀요.</li>
+  <li>로그인 상태 유지 모드여도 30일이 지나면 저장된 로그인은 자동으로 지워져요.</li>
+  <li>오류 보고 파일은 사용자가 직접 메일로 보낼 때만 전달돼요. 자동으로 보내지 않아요.</li>
+</ul>
+
+<h2 id="remove">12. 지우기</h2>
+<ol>
+  <li>압축을 푼 폴더와 바탕화면 바로가기를 지우세요.</li>
+  <li>로그인 정보·매칭 기억·오류 기록까지 지우려면 윈도우 탐색기 주소창에 <code>%LOCALAPPDATA%\CartChecker</code>를 입력해 그 폴더도 지우세요.</li>
+</ol>
+
+<footer>장바구니 대조 v3.3 · 문의·오류 보고: eduyeoseon@gmail.com · 이 설명서는 프로그램의 ⋯ → 사용 방법에서도 열 수 있어요.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+# 자동 배포 — 개발 PC가 꺼져 있어도 GitHub 클라우드에서 빌드·배포
+#
+#   main 브랜치에 push → app.py 의 VERSION 이 아직 Release 에 없으면
+#   시험 → exe 빌드 → Release "v<버전>" 에 CartChecker_v<버전>.zip + SHA256SUMS.txt 올림
+#   → 사용자 프로그램이 켜질 때 새 버전을 알아채고 업데이트(core/updater.py)
+#
+#   VERSION 을 올리지 않은 push 는 시험만 하고 배포하지 않음(작업 중 커밋이 바로 배포되지 않게)
+#
+# (선택) 코드는 비공개로 두고 배포만 공개하려면
+#   1. 공개 저장소를 하나 더 만듦(예: myname/cart-checker-release)
+#   2. 이 저장소 Settings → Secrets and variables → Actions
+#        Variables: RELEASE_REPO = myname/cart-checker-release
+#        Secrets:   RELEASE_TOKEN = 그 저장소에 contents 쓰기 권한이 있는 fine-grained 토큰
+#   3. core/updater.py 의 UPDATE_REPO 도 그 공개 저장소로
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      TARGET_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+      PYTHONIOENCODING: utf-8
+      QT_QPA_PLATFORM: offscreen
+      CARTCHECKER_TEST_HOSTS: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 버전 확인
+        id: v
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path app.py -Pattern '^VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          gh release view "v$v" --repo $env:TARGET_REPO *> $null
+          if ($LASTEXITCODE -eq 0) { "release=false" >> $env:GITHUB_OUTPUT; "v$v 는 이미 배포됨 → 시험만" }
+          else { "release=true" >> $env:GITHUB_OUTPUT; "v$v 새로 배포" }
+          exit 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 설치
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 시험 (브라우저 없이 되는 것)
+        shell: pwsh
+        run: |
+          $fail = 0
+          foreach ($t in 'test_names','test_memory_synonyms','test_suggest','test_edit','test_settle','test_report','test_updater','test_bridge') {
+            python "tests/$t.py" (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/$t").FullName
+            if ($LASTEXITCODE -ne 0) { "::error::$t 실패"; $fail = 1 }
+          }
+          exit $fail
+
+      - name: 빌드
+        if: steps.v.outputs.release == 'true'
+        run: python tools/build_release.py
+
+      - name: Release 올리기
+        if: steps.v.outputs.release == 'true'
+        shell: pwsh
+        env:
+          VER: ${{ steps.v.outputs.version }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          $notes = if ($env:NOTES) { $env:NOTES } else { "장바구니 대조 v$env:VER" }
+          Set-Content -Path notes.txt -Value $notes -Encoding utf8
+          $target = if ($env:TARGET_REPO -eq $env:GITHUB_REPOSITORY) { @('--target', $env:GITHUB_SHA) } else { @() }
+          gh release create "v$env:VER" "dist/CartChecker_v$env:VER.zip" "dist/SHA256SUMS.txt" `
+            --repo $env:TARGET_REPO --title "장바구니 대조 v$env:VER" --notes-file notes.txt @target
