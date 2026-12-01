@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "장바구니 대조 연결",
   "short_name": "장바구니 대조",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "장바구니 대조 프로그램이 평소 쓰는 브라우저(로그인된 상태)의 지마켓 장바구니를 읽고 체크하게 해 줍니다. 결제는 하지 않습니다.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqWEDWARR92notefYWAaAjh8do60/E+p13X51IsGGD4I8G9uFaHkM7U5cuOSdyEwVQQsvIgc//cK7lTi9fyyCXhQrH2+AcMGr3qtT64E+EbZrRb96OYznfknXGqXtlZc8R/NRfICbU6iezpM3/rN7f916VKZEOy+Rk43gYMOUZnEY6UpoojLMAVLdfcLBV7KQp1wdwbeB1CGR2ytq+Lpn+iqydJLqsRzEwwWfiNc5sd5ZrP9SK3JIgRJjZCMRKyhwoEHH+Fqihl6JSBtqhvI8jDIgdxafCmowLNKsHVPpN9Nr2GIDvrtUQXFvvLdMhwlpVLZ5evyIXfFruMDQNVzPxQIDAQAB",
   "minimum_chrome_version": "116",

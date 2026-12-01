@@ -8,7 +8,7 @@
 const PORT = 47615;
 const CART_HOST = 'cart.gmarket.co.kr';
 const CART_URL = 'https://cart.gmarket.co.kr/ko/pc/cart/';
-const FUNCS = new Set(['state', 'extract', 'summary', 'select', 'scrollBottom', 'scrollTop', 'estimate']);
+const FUNCS = new Set(['state', 'extract', 'summary', 'select', 'scrollBottom', 'scrollTop', 'estimate', 'diag']);
 
 let ws = null;
 let cartTabId = null;

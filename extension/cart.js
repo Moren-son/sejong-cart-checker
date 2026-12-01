@@ -9,7 +9,7 @@
  */
 globalThis.__cc = globalThis.__cc || (() => {
   const itemBoxes = () => [...document.querySelectorAll('input.input__checkbox')]
-    .filter(c => c.id && !c.id.startsWith('Seller') && c.id !== 'item_all_select');
+    .filter(c => /^\d+$/.test(c.id));   // 상품 줄 = 숫자 id(장바구니 고유번호). Seller_·SmileDelivery_·SmileFresh_·item_all_select 같은 묶음 선택은 제외
   const headerText = () => (document.querySelector('header') || {}).innerText || '';
 
   function state() {
@@ -78,5 +78,26 @@ globalThis.__cc = globalThis.__cc || (() => {
     return false;
   }
 
-  return { state, extract, summary, select, scrollBottom, scrollTop, estimate };
+  // 진단(읽기 전용): 상품 줄로 보이는데 체크박스 규칙에 안 걸리는 줄을 찾음 — 화면 구조가 바뀌었을 때 원인 확인용
+  function diag() {
+    const leaf = [...document.querySelectorAll('li')].filter(li => /상품명/.test(li.innerText) && !li.querySelector('li'));
+    const missed = leaf.filter(li => !li.querySelector('input.input__checkbox:not([id^="Seller"])'));
+    const cls = {};
+    for (const c of document.querySelectorAll('input[type=checkbox]')) {
+      const k = (c.className || '(없음)') + (c.id ? ' #' + c.id.replace(/\d+/g, 'N').slice(0, 20) : '');
+      cls[k] = (cls[k] || 0) + 1;
+    }
+    const tabs = [...document.querySelectorAll('a, button, [role=tab]')]
+      .map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter(t => /^(전체|셀렉티|이마트몰|스타배송|당일배송)\s*\d+$/.test(t));
+    return {
+      leafItems: leaf.length, missed: missed.length, checkboxKinds: cls, tabs,
+      missedSamples: missed.slice(0, 8).map(li => ({
+        text: li.innerText.replace(/\s+/g, ' ').slice(0, 90),
+        inputs: [...li.querySelectorAll('input')].map(i => `${i.type}.${i.className}#${(i.id || '').slice(0, 12)}`).slice(0, 4),
+        sectionHead: ((li.closest('section, [class*=section], [class*=box]') || {}).className || '').toString().slice(0, 60),
+      })),
+    };
+  }
+
+  return { state, extract, summary, select, scrollBottom, scrollTop, estimate, diag };
 })();

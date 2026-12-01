@@ -35,7 +35,7 @@ from core.verify import verify
 from ui_theme import ART, BAND_ART, C, DONE_ICON, QSS, TONE_COLOR
 
 APP_NAME = "장바구니 대조"
-VERSION = "3.4"
+VERSION = "3.5"
 report.VERSION = VERSION
 SHORT = {"금액 다름": "금액 다름", "수량 다름": "수량 다름", "확인 필요": "확인 필요", "장바구니에 없음": "없음",
          "구매 불가": "구매 불가", "배송비": "배송비", "일치": "일치", "배송비 포함 일치": "일치", "합산 일치": "일치"}

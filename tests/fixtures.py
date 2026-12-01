@@ -71,6 +71,7 @@ def cart_html(delay_ms=1200, discount=None):
     body = f"<ul id='list'>{''.join(groups)}</ul>"
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>G마켓 - 장바구니</title></head>
 <body><header>홍길동님 로그아웃</header><div>장바구니</div><div>전체</div><div>장바구니 갯수</div><div id="cnt">0</div><div>개</div>
+<div><input type="checkbox" class="input__checkbox sprite__cart" id="SmileDelivery_smile"><input type="checkbox" class="input__checkbox sprite__cart" id="SmileFresh_fresh"></div>
 <div id="root"><div class="loading">loading</div></div>
 <div>최종 결제정보</div><div>총 결제금액</div><div id="pay">0</div><div>원</div><div>상품수</div><div id="pc">0개</div>
 <script>
