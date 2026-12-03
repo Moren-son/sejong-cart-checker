@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           $fail = 0
-          foreach ($t in 'test_names','test_memory_synonyms','test_suggest','test_edit','test_settle','test_report','test_updater','test_bridge') {
+          foreach ($t in 'test_names','test_memory_synonyms','test_suggest','test_edit','test_settle','test_report','test_updater','test_bridge','test_options') {
             python "tests/$t.py" (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/$t").FullName
             if ($LASTEXITCODE -ne 0) { "::error::$t 실패"; $fail = 1 }
           }

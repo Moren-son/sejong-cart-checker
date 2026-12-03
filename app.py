@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate, QToolButton, QVBoxLayout, QWidget,
 )
 
-from core import gmarket
+from core import elevenst, gmarket
 from core import secure_browser as browser
 from core.excel_io import read_excel, resource_path, write_result
 from core import report, synonyms, updater
@@ -35,11 +35,12 @@ from core.verify import verify
 from ui_theme import ART, BAND_ART, C, DONE_ICON, QSS, TONE_COLOR
 
 APP_NAME = "장바구니 대조"
-VERSION = "3.5"
+VERSION = "3.6"
 report.VERSION = VERSION
 SHORT = {"금액 다름": "금액 다름", "수량 다름": "수량 다름", "확인 필요": "확인 필요", "장바구니에 없음": "없음",
          "구매 불가": "구매 불가", "배송비": "배송비", "일치": "일치", "배송비 포함 일치": "일치", "합산 일치": "일치"}
 
+MALLS = {"gmarket": ("지마켓", gmarket), "11st": ("11번가", elevenst)}   # 위쪽에서 고르는 쇼핑몰
 
 def tone_of(status: str) -> str:
     if status in OK_STATUSES:
@@ -209,7 +210,7 @@ class PickDialog(QDialog):
             it = QListWidgetItem(f"{c.label}\n    {c.seller} · {c.qty}개 · {c.total:,}원{tag}{dead}")
             it.setData(Qt.UserRole, c.uid)
             self.lst.addItem(it)
-            if row.cart and c.uid == row.cart.uid:
+            if row.cart and c.uid in row.cart.uids:
                 self.lst.setCurrentItem(it)
         self.q.textChanged.connect(self._filter)
         bb = QDialogButtonBox()
@@ -262,6 +263,9 @@ class Main(QMainWindow):
         self.screen_pay: int | None = None   # 체크 후 장바구니 화면의 총 결제금액
         self.mismatches: list | None = None  # 체크 후 장바구니 최종 금액 ↔ 엑셀 대조 결과(None = 아직 확인 안 함)
         self.memory = MatchMemory()          # 표에서 직접 고친 매칭(다음 대조 때 먼저 반영)
+        self.mall = self.settings.value("mall", "gmarket")   # 위쪽에서 고른 쇼핑몰: gmarket / 11st
+        if self.mall not in MALLS:
+            self.mall = "gmarket"
 
         self.setWindowTitle(f"{APP_NAME} {VERSION}")
         self.setWindowIcon(QIcon(str(resource_path("assets/icon.ico"))))
@@ -291,11 +295,12 @@ class Main(QMainWindow):
         mall = QFrame(); mall.setObjectName("mallBox"); mall.setFixedHeight(34)
         ml = QHBoxLayout(mall); ml.setContentsMargins(2, 2, 2, 2); ml.setSpacing(2)
         self.mall_btns = QButtonGroup(self)
-        for key, label, ready in [("gmarket", "G마켓", True), ("11st", "11번가", False)]:
-            b = QPushButton(label); b.setCheckable(True); b.setChecked(key == "gmarket"); b.setEnabled(ready)
-            if not ready:
-                b.setToolTip("11번가는 준비 중이에요")
-            self.mall_btns.addButton(b); ml.addWidget(b)
+        self.mall_btn: dict[str, QPushButton] = {}
+        for key, (label, _mod) in MALLS.items():
+            b = QPushButton("G마켓" if key == "gmarket" else label); b.setCheckable(True); b.setChecked(key == self.mall)
+            b.setToolTip(f"{label} 장바구니와 대조해요")
+            b.clicked.connect(lambda _=False, k=key: self.set_mall(k))
+            self.mall_btns.addButton(b); ml.addWidget(b); self.mall_btn[key] = b
         hb.addWidget(mall)
         rb = QPushButton("문제 신고"); rb.setObjectName("reportBtn"); rb.setCursor(Qt.PointingHandCursor)
         rb.setToolTip("오류 보고 파일을 만들어 담당자에게 보내요")
@@ -476,14 +481,14 @@ class Main(QMainWindow):
         now = self.bridge.connected()
         if now != self._ext_was:
             self._ext_was = now
-            if now:
+            if now and self.mall == "gmarket":
                 self.settings.setValue("ext_seen", True)
                 self.status(f"{self.bridge.session().label}와 연결됐어요. 그 브라우저의 로그인된 장바구니를 그대로 써요.")
             if not self.busy.isVisible():
                 self.refresh()
 
     def alive(self) -> bool:
-        if self.bridge.connected():
+        if self.mall == "gmarket" and self.bridge.connected():   # 평소 브라우저 확장은 지마켓 전용
             if not getattr(self.session, "via_extension", False):
                 self.session = self.bridge.session()
             return True
@@ -530,12 +535,14 @@ class Main(QMainWindow):
                 for p in self.excel_paths)
             if alive:
                 where = (f"{self.session.label}(로그인된 그대로)와 연결돼 있어요." if getattr(self.session, "via_extension", False)
-                         else "열린 브라우저에서 지마켓에 로그인했다면")
+                         else f"열린 브라우저에서 {self.mall_label}에 로그인했다면")
                 self.s_sub.setText(f"{names}\n{where} 대조를 시작하세요. 다른 예산 엑셀을 끌어다 놓으면 추가돼요.")
                 setb(self.s_btn, "장바구니 읽고 대조", "run")
             else:
                 self.s_sub.setText(f"{names}\n평소 쓰는 엣지·크롬에 '장바구니 대조 연결'을 설치했다면 그 브라우저를 켜 두세요(자동으로 연결돼요).\n"
-                                   "설치 전이면 [브라우저 열기]로 대조 전용 브라우저를 열고 지마켓에 로그인하세요.")
+                                   "설치 전이면 [브라우저 열기]로 대조 전용 브라우저를 열고 지마켓에 로그인하세요."
+                                   if self.mall == "gmarket" else
+                                   f"{names}\n[브라우저 열기]로 대조 전용 브라우저를 열고 11번가에 로그인하세요(처음 한 번).")
                 setb(self.s_btn, "브라우저 열기", "browser")
             setb(self.s_btn2, "예산 엑셀 추가", "add")
 
@@ -668,9 +675,53 @@ class Main(QMainWindow):
         except Exception:
             self.open_dir(path.parent)
 
+    # ── 쇼핑몰 고르기
+    @property
+    def shop(self):
+        return MALLS[self.mall][1]
+
+    @property
+    def mall_label(self) -> str:
+        return MALLS[self.mall][0]
+
+    def set_mall(self, key: str):
+        """위쪽 [G마켓 | 11번가] — 한 번에 한 쇼핑몰씩 대조. 바꾸면 대조 결과만 지우고 엑셀은 그대로 둠"""
+        if key == self.mall or self.busy.isVisible():
+            self.mall_btn[self.mall].setChecked(True)      # 작업 중에는 바꾸지 않음
+            return
+        report.trail(f"쇼핑몰 바꾸기 → {key}")
+        self.mall = key
+        self.mall_btn[key].setChecked(True)
+        self.settings.setValue("mall", key)
+        if getattr(self.session, "via_extension", False):
+            self.session = None                  # 11번가는 대조 전용 브라우저로
+        self.results, self.cart, self.cart_checked = [], [], False
+        self.screen_pay, self.mismatches = None, None
+        self.show_banner(None)
+        self.refresh()
+        self.status(f"{self.mall_label} 장바구니와 대조해요. "
+                    + ("[장바구니 읽고 대조]를 누르세요." if self.alive() and self.excel_rows else
+                       "[브라우저 열기]를 눌러 장바구니를 열어 주세요." if not self.alive() else "물품내역 엑셀을 넣어 주세요."))
+
+    def open_dedicated(self):
+        """대조 전용 브라우저(이미 열려 있으면 그 창에 탭 추가)로 지금 쇼핑몰 장바구니 열기"""
+        if not self.browsers:
+            QMessageBox.warning(self, APP_NAME, "크롬·엣지·웨일을 찾지 못했어요."); return
+        label = self.settings.value("browser", "") or next(iter(self.browsers))
+        if label not in self.browsers:
+            label = next(iter(self.browsers))
+
+        def done(s):
+            self.session = s
+            self.refresh()
+            self.status(f"{s.label}에 {self.mall_label} 장바구니를 열었어요. 처음이면 그 창에서 {self.mall_label}에 로그인하세요.")
+        self.run_job(browser.launch, done, label, self.browsers[label], self.shop.CART_URL, msg=f"{label} 여는 중…")
+
     # ── 1. 브라우저
     def open_browser(self):
-        report.trail("브라우저 열기")
+        report.trail(f"브라우저 열기 ({self.mall})")
+        if self.mall != "gmarket":
+            return self.open_dedicated()
         if self.bridge.connected():
             # 평소 브라우저에 장바구니 탭이 있으면 그 탭을 앞으로, 없으면 새 탭(로그인은 그 브라우저 그대로)
             def opened(info):
@@ -787,11 +838,12 @@ class Main(QMainWindow):
             return
 
         def read_and_match(target, progress=None):
-            items, st = gmarket.read_cart(target, progress=progress)
+            items, st = shop.read_cart(target, progress=progress)
             browser.save_login(self.session)       # 장바구니를 읽었다 = 로그인 상태 → 다음에 새로 띄울 때 복원
             return items, match(rows, items, memory=self.memory)
 
         rows = list(self.excel_rows)
+        shop = self.shop
 
         def done(res):
             items, self.results = res
@@ -870,7 +922,7 @@ class Main(QMainWindow):
         self.n_warn.setText(f"{dot('warn')} 확인 {cnt['warn']}")
         self.n_bad.setText(f"{dot('bad')} 없음 {cnt['bad']}")
         s = settle(rs, self.screen_pay)
-        bought = {r.cart.uid for r in rs if is_bought(r)}
+        bought = {u for r in rs if is_bought(r) for u in r.cart.uids}
         dc = C["bd"] if s.diff > 0 else C["ok"] if s.diff < 0 else C["ink"]
         self.diff.setText(f"최종 결제 <span style='color:{C['ink']}; font-size:18px; font-weight:800'>{s.pay:,}원</span>"
                           + (f"  ·  <b style='color:{C['bd']}'>⚠ 품의 초과</b> <span style='color:{C['bd']}; font-size:18px; font-weight:800'>{s.over:,}원</span>"
@@ -878,7 +930,7 @@ class Main(QMainWindow):
                              f"  ·  엑셀과 차이 <span style='color:{dc}; font-size:18px; font-weight:800'>{s.diff:+,}원</span>"))
         txt = f"엑셀 {s.excel_total:,}원  →  상품 {s.goods:,}원 + 배송비 {s.ship:,}원 = {s.pay:,}원  (체크한 줄 기준)"
         if s.screen_pay is not None:
-            txt += f"  ·  지마켓 화면 {s.screen_pay:,}원" + (f" (차이 {s.screen_diff:+,}원)" if s.screen_diff else " ✓")
+            txt += f"  ·  {self.mall_label} 화면 {s.screen_pay:,}원" + (f" (차이 {s.screen_diff:+,}원)" if s.screen_diff else " ✓")
         if self.multi:
             parts = []
             for p in self.excel_paths:
@@ -963,7 +1015,7 @@ class Main(QMainWindow):
         if r.manual and r.cart is not None:
             rematch(r, r.cart)
         else:
-            used = {x.cart.uid for x in self.results if x.cart and x is not r and x.via != "suggest"}
+            used = {u for x in self.results if x.cart and x is not r and x.via != "suggest" for u in x.cart.uids}
             free = [c for c in self.cart if c.uid not in used]
             new = match([r.excel], free, memory=self.memory)[0]
             for k in ("cart", "status", "note", "score", "cart_amount", "buy", "manual", "via", "syn"):
@@ -1009,7 +1061,7 @@ class Main(QMainWindow):
         r = self.results[it.data(Qt.UserRole)]
         if r.excel.is_shipping:
             return
-        used = {x.cart.uid for x in self.results if x.cart and x is not r and x.via != "suggest"}   # 제안(확인 전)은 비어 있는 것으로
+        used = {u for x in self.results if x.cart and x is not r and x.via != "suggest" for u in x.cart.uids}   # 제안(확인 전)은 비어 있는 것으로
         dlg = PickDialog(self, r, self.cart, used)
         if dlg.exec() and dlg.choice:
             self.set_match(r, None if dlg.choice == "none" else dlg.choice)
@@ -1060,7 +1112,7 @@ class Main(QMainWindow):
         QMessageBox.warning(self, f"{APP_NAME} — 최종 금액 불일치",
                             "장바구니에서 실제로 결제될 금액과 결과 엑셀이 달라요 (최종가격으로만 사야 해요).\n\n"
                             + "\n".join(lines) +
-                            "\n\n지마켓 화면에서 해당 건(쿠폰·할인·배송비·체크 상태)을 확인하고 [다시 대조]를 눌러 주세요.")
+                            f"\n\n{self.mall_label} 화면에서 해당 건(쿠폰·할인·배송비·체크 상태)을 확인하고 [다시 대조]를 눌러 주세요.")
         self.show_banner(self.banner_text.text() +
                          f"<br><b style='color:{C['bd']}'>⚠ 장바구니 최종 금액과 엑셀이 다른 건 {len(mm)}개</b> — "
                          + "; ".join(m.what for m in mm[:5]))
@@ -1117,7 +1169,7 @@ class Main(QMainWindow):
                 if r.cart and r.cart.available and not r.buy:
                     why = f"{r.status} — 표에서 맨 왼쪽 체크하면 다시 체크돼요"
                 out.append(f"· {bud}{r.excel.name} ({r.excel.amount:,}원): {why}")
-            elif r.cart.uid in miss:
+            elif any(u in miss for u in r.cart.uids):
                 out.append(f"· {bud}{r.excel.name}: 장바구니 화면에서 체크되지 않음")
         return out
 
@@ -1126,7 +1178,7 @@ class Main(QMainWindow):
         report.trail(f"장바구니 체크 ({'자동' if auto else '버튼'})")
         if not self.results or not self.alive():
             return
-        uids = sorted({r.cart.uid for r in self.results if is_bought(r)})
+        uids = sorted({u for r in self.results if is_bought(r) for u in r.cart.uids})   # 옵션 묶음은 줄 전부
         if not uids:
             rep = self.unchecked_report([])
             QMessageBox.information(self, APP_NAME, "장바구니에 체크할 품목이 없어요.\n\n" + "\n".join(rep[:20])); return
@@ -1148,8 +1200,8 @@ class Main(QMainWindow):
                    f"최종 결제 {st.pay:,}원 (상품 {st.goods:,} + 배송비 {st.ship:,}) · "
                    f"엑셀 {st.excel_total:,}원과 차이 {st.diff:+,}원. ")
             if pay is not None:
-                txt += ("지마켓 화면 금액과 같아요. " if not st.screen_diff else
-                        f"<br><b>지마켓 화면 총 결제금액은 {pay:,}원이에요 ({st.screen_diff:+,}원).</b> "
+                txt += (f"{self.mall_label} 화면 금액과 같아요. " if not st.screen_diff else
+                        f"<br><b>{self.mall_label} 화면 총 결제금액은 {pay:,}원이에요 ({st.screen_diff:+,}원).</b> "
                         "쿠폰·배송비 조건을 확인하세요. ")
             if rep:
                 txt += f"<br><b>체크하지 못한 품목 {len(rep)}개</b> — 표 위쪽의 노랑·빨강 줄을 확인하세요."
@@ -1160,7 +1212,7 @@ class Main(QMainWindow):
             # 최종가격 확인: 장바구니(체크 후) 최종 금액 ↔ 결과 엑셀
             self.mismatches = verify(self.results, st, pay, res.get("groups"), res.get("items"), miss)
             self.warn_mismatch()
-        self.run_job(gmarket.select_items, done, self.session, uids, msg="장바구니에서 체크하는 중…",
+        self.run_job(self.shop.select_items, done, self.session, uids, msg="장바구니에서 체크하는 중…",
                      modal=f"장바구니에서 {len(uids)}개 상품을 선택 중입니다…\n\n"
                            "다른 프로그램은 써도 돼요.\n"
                            "브라우저의 장바구니 화면만 누르거나 닫지 마세요.")
@@ -1230,14 +1282,14 @@ class Main(QMainWindow):
     def estimate(self):
         if not self.alive():
             QMessageBox.information(self, APP_NAME, "먼저 브라우저를 열어 주세요."); return
-        self.run_job(gmarket.open_estimate, lambda ok: None if ok else
+        self.run_job(self.shop.open_estimate, lambda ok: None if ok else
                      QMessageBox.information(self, APP_NAME, "견적서 버튼을 찾지 못했어요."),
                      self.session, msg="견적서 여는 중…")
 
     def diagnostics(self):
         if not self.alive():
             QMessageBox.information(self, APP_NAME, "먼저 브라우저를 열고 로그인해 주세요."); return
-        self.run_job(gmarket.save_diagnostics, lambda p: (
+        self.run_job(self.shop.save_diagnostics, lambda p: (
             QMessageBox.information(self, APP_NAME, f"진단 파일을 만들었어요(주소·연락처 등 제외).\n{p}"),
             self.open_dir(p.parent)), self.session, msg="진단 정보 모으는 중…")
 
@@ -1301,8 +1353,8 @@ class Main(QMainWindow):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(doc)))
             return
         QMessageBox.information(self, "사용 방법", (
-            "위쪽 단계를 차례로 누르면 돼요.\n\n"
-            "① 브라우저: 대조 전용 창이 열려요. 처음 한 번 지마켓에 로그인하세요.\n"
+            "위쪽 [G마켓 | 11번가]에서 쇼핑몰을 고른 뒤 단계를 차례로 누르면 돼요(한 번에 한 쇼핑몰씩).\n\n"
+            "① 브라우저: 대조 전용 창이 열려요. 처음 한 번 그 쇼핑몰에 로그인하세요(11번가는 전용 창에서만 돼요).\n"
             "② 엑셀: 물품내역 엑셀을 고르거나 창에 끌어다 놓으세요.\n"
             "③ 대조: 장바구니를 읽어 한 목록으로 보여줘요(확인할 줄이 위쪽).\n"
             "    · 줄을 두 번 누르면 매칭 상품을 바꿀 수 있어요.\n"

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .models import CartItem, RowResult
+from .models import CartItem, RowResult, make_bundle
 from .settle import Settlement, is_bought, seller_key
 
 
@@ -43,7 +43,12 @@ def verify(results: list[RowResult], total: Settlement, screen_pay: int | None,
     groups = groups or {}
     bought = [r for r in results if is_bought(r)]
     by_uid = {c.uid: c for c in (fresh or [])}
-    want = {r.cart.uid for r in bought}
+    want = {u for r in bought for u in r.cart.uids}
+    part_name = {u: r.excel.name for r in bought for u in r.cart.uids}
+    for r in bought:                    # 옵션 묶음: 다시 읽은 줄들을 묶어 엑셀 한 줄과 비교
+        ps = r.cart.parts
+        if ps and all(p.uid in by_uid for p in ps):
+            by_uid[r.cart.uid] = make_bundle([by_uid[p.uid] for p in ps])
 
     # 1) 품목: 체크 후 다시 읽은 장바구니 금액과 엑셀 줄 금액 (한 상품을 여러 줄이 나눠 쓰면 합으로)
     lines_by_uid: dict[str, int] = {}
@@ -91,7 +96,7 @@ def verify(results: list[RowResult], total: Settlement, screen_pay: int | None,
     # 3) 체크 상태
     for u in missing or []:
         if u in name_by_uid or u in want:
-            nm = name_by_uid.get(u) or next((r.excel.name for r in bought if r.cart.uid == u), u)
+            nm = name_by_uid.get(u) or part_name.get(u, u)
             out.append(Mismatch("체크", nm, None, None, "장바구니에서 체크되지 않음 → 결제금액에서 빠짐"))
     for c in fresh or []:
         if c.checked and c.uid not in want:

@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 
 from . import synonyms
-from .models import CartItem, ExcelRow, RowResult
+from .models import CartItem, ExcelRow, RowResult, OK_STATUSES, make_bundle
 
 NAME_MIN = 0.45      # 이 아래는 후보로 보지 않음
 NAME_SURE = 0.70     # 이 아래면 금액이 맞지 않을 때 '확인 필요'
@@ -221,13 +221,16 @@ def match(excel_rows: list[ExcelRow], cart: list[CartItem], memory=None) -> list
         results[i].cart, results[i].score, results[i].via, results[i].syn = cart[j], ns, via, syn
         _judge(results[i])
 
+    # 엑셀 한 줄이 장바구니의 '같은 상품 옵션 여러 줄'을 합친 것 (예: 트와인끈 6개 = 색상 옵션 6줄)
+    in_bundle = _bundle_options(results, cart, used_c)
+
     # 같은 상품을 엑셀에서 여러 줄로 나눈 경우 (예: 1개 + 5개 → 장바구니 6개 한 줄)
     for i, r in enumerate(results):
         if i in used_r or r.excel.is_shipping:
             continue
         best = None
         for total, ns, ii, j, _via, _syn in pairs:
-            if ii == i and j in used_c and ns >= NAME_SURE:
+            if ii == i and j in used_c and j not in in_bundle and ns >= NAME_SURE:
                 best = (ns, j)
                 break
         if not best:
@@ -254,7 +257,7 @@ def match(excel_rows: list[ExcelRow], cart: list[CartItem], memory=None) -> list
 
     # 못 찾은 줄: 남은 장바구니 상품 중 가장 비슷한 것을 '확인 필요'로 제안(자동 체크 안 함)
     #   → 사용자가 [이 상품이 맞아요]를 누르면 직접 지정한 매칭으로 바뀜(매칭 기억에도 남음)
-    taken = {id(r.cart) for r in results if r.cart is not None}
+    taken = {id(x) for r in results if r.cart is not None for x in (r.cart, *r.cart.parts)}
     sugg = []
     for i, r in enumerate(results):
         if r.cart is not None or r.excel.is_shipping:
@@ -298,5 +301,51 @@ def rematch(r: RowResult, cart_item: CartItem | None):
 
 
 def unmatched_cart(results: list[RowResult], cart: list[CartItem]) -> list[CartItem]:
-    used = {id(r.cart) for r in results if r.cart}
+    used = {id(x) for r in results if r.cart for x in (r.cart, *r.cart.parts)}
     return [c for c in cart if id(c) not in used]
+
+
+BUNDLE_MAX = 14      # 옵션 줄 조합을 모두 따져 보는 최대 줄 수(넘으면 앞쪽 줄까지만)
+
+
+def _bundle_options(results: list[RowResult], cart: list[CartItem], used_c: set[int]) -> set[int]:
+    """엑셀 한 줄 ↔ 장바구니 같은 상품의 옵션 여러 줄.
+    엑셀 수량이 연결된 장바구니 줄보다 많고 금액이 맞지 않을 때, 같은 판매자·같은 상품명의 남은 옵션 줄 중
+    금액 합계가 엑셀 금액에 가장 가까운 조합을 골라 묶는다(±10% 안이거나 수량이 맞을 때만).
+    반환: 묶음에 들어간 장바구니 줄 번호"""
+    index = {id(c): j for j, c in enumerate(cart)}
+    in_bundle: set[int] = set()
+    for r in results:
+        c, e = r.cart, r.excel
+        if c is None or c.parts or r.manual or r.via == "memory" or r.status in OK_STATUSES or not c.available:
+            continue
+        want_qty = e.qty * e.spec_count
+        if want_qty <= c.qty or not e.amount:
+            continue
+        sibs = [x for j, x in enumerate(cart) if j not in used_c and x is not c and x.available
+                and x.group == c.group and x.name == c.name][:BUNDLE_MAX]
+        if not sibs:
+            continue
+
+        def gap(tot):
+            return min(abs(tot - e.amount), abs(tot + c.ship_fee - e.amount) if c.ship_fee else abs(tot - e.amount))
+
+        best = None
+        for mask in range(1, 1 << len(sibs)):
+            pick = [x for k, x in enumerate(sibs) if mask >> k & 1]
+            tot = c.total + sum(x.total for x in pick)
+            qty = c.qty + sum(x.qty for x in pick)
+            key = (gap(tot), qty not in (e.qty, want_qty), -len(pick))
+            if best is None or key < best[0]:
+                best = (key, pick)
+        (d, qty_off, _), pick = best
+        if d >= gap(c.total) or (d > e.amount * 0.10 and qty_off):
+            continue
+        parts = sorted([c, *pick], key=lambda x: index[id(x)])        # 장바구니 순서대로
+        for x in pick:
+            used_c.add(index[id(x)])
+        in_bundle.update(index[id(x)] for x in parts)
+        r.cart = make_bundle(parts)
+        _judge(r)
+        r.note = (f"같은 상품 옵션 {len(parts)}줄을 묶어 연결 · " + r.note).strip(" ·")
+    return in_bundle

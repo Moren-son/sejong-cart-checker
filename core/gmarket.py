@@ -305,16 +305,30 @@ def select_items(target, uids: list[str]) -> dict:
 
 def refresh_cart_info(results, fresh: list[CartItem]) -> int:
     """체크 후 다시 읽은 장바구니 정보(배송비·무료 조건·수량·금액)를 대조 결과에 반영. 갱신한 줄 수 반환"""
+    from .models import sync_bundle
     by_uid = {c.uid: c for c in fresh}
+    keys = ("ship_fee", "free_over", "qty", "total", "list_total", "available", "status", "checked", "group")
     n = 0
     seen = set()
     for r in results:
         c = r.cart
-        if c is None or c.uid not in by_uid or id(c) in seen:
+        if c is None or id(c) in seen:
+            continue
+        if c.parts:                                     # 옵션 묶음: 줄마다 갱신한 뒤 합계 다시 계산
+            if not all(p.uid in by_uid for p in c.parts):
+                continue
+            seen.add(id(c))
+            for p in c.parts:
+                for k in keys:
+                    setattr(p, k, getattr(by_uid[p.uid], k))
+            sync_bundle(c)
+            n += 1
+            continue
+        if c.uid not in by_uid:
             continue
         seen.add(id(c))
         f = by_uid[c.uid]
-        for k in ("ship_fee", "free_over", "qty", "total", "list_total", "available", "status", "checked", "group"):
+        for k in keys:
             setattr(c, k, getattr(f, k))
         n += 1
     return n
